@@ -52,7 +52,7 @@ class SendToManySpec extends BaseRegTestSpec {
         omniGetBalance(otherAddress7, CurrencyID.OMNI).balance == 0.00000007.divisible
     }
 
-    def "Send to many with eight receivers with Class B encoding"() {
+    def "Send to many with eight receivers exceeds Class C payload limit"() {
         when:
         def actorAddress = createFundedAddress(startBTC, startOmni)
         def otherAddress1 = newAddress
@@ -79,21 +79,12 @@ class SendToManySpec extends BaseRegTestSpec {
         omniGetBalance(actorAddress, CurrencyID.OMNI).balance == startOmni.numberValue()
 
         when: "sending to eight receivers"
-        def sendTxid = omniSendToMany(actorAddress, CurrencyID.OMNI, mapping)
-        generateBlocks(1)
-        def sendTx = omniGetTransaction(sendTxid)
+        omniSendToMany(actorAddress, CurrencyID.OMNI, mapping)
 
-        then: "the transaction is valid and all destinations receivers the correct balance"
-        sendTx.valid
-        sendTx.totalAmount == 0.00000036.divisible
-        omniGetBalance(otherAddress1, CurrencyID.OMNI).balance == 0.00000001.divisible
-        omniGetBalance(otherAddress2, CurrencyID.OMNI).balance == 0.00000002.divisible
-        omniGetBalance(otherAddress3, CurrencyID.OMNI).balance == 0.00000003.divisible
-        omniGetBalance(otherAddress4, CurrencyID.OMNI).balance == 0.00000004.divisible
-        omniGetBalance(otherAddress5, CurrencyID.OMNI).balance == 0.00000005.divisible
-        omniGetBalance(otherAddress6, CurrencyID.OMNI).balance == 0.00000006.divisible
-        omniGetBalance(otherAddress7, CurrencyID.OMNI).balance == 0.00000007.divisible
-        omniGetBalance(otherAddress8, CurrencyID.OMNI).balance == 0.00000008.divisible
+        then: "an exception is thrown because the Class C payload limit is exceeded"
+        JsonRpcStatusException e = thrown()
+        e.message.contains("Too many receivers for one send-to-many transaction")
+        e.message.contains("8 receivers")
     }
 
     def "Send to many: Send 1 willet to 1 of 1 output"() {
@@ -742,7 +733,7 @@ class SendToManySpec extends BaseRegTestSpec {
         e.message == "Invalid amount"
     }
 
-    def "Send to many with 101 receivers with Class B encoding"() {
+    def "Send to many with 101 receivers exceeds Class C payload limit"() {
         when:
         def actorAddress = createFundedAddress(startBTC, startOmni)
         def otherAddressA = newAddress
@@ -757,16 +748,13 @@ class SendToManySpec extends BaseRegTestSpec {
         then:
         omniGetBalance(actorAddress, CurrencyID.TOMNI).balance == startOmni.numberValue()
 
-        when: "sending to 220 receivers"
-        def sendTxid = omniSendToMany(actorAddress, CurrencyID.TOMNI, mapping)
-        generateBlocks(1)
-        def sendTx = omniGetTransaction(sendTxid)
+        when: "sending to 101 receivers"
+        omniSendToMany(actorAddress, CurrencyID.TOMNI, mapping)
 
-        then: "the transaction is valid and the receiver received the correct number of tokens"
-        sendTx.valid
-        sendTx.totalAmount == 0.00000107.divisible
-        omniGetBalance(otherAddressA, CurrencyID.TOMNI).balance == 0.00000100.divisible
-        omniGetBalance(otherAddressB, CurrencyID.TOMNI).balance == 0.00000007.divisible
+        then: "an exception is thrown because the Class C payload limit is exceeded"
+        JsonRpcStatusException e = thrown()
+        e.message.contains("Too many receivers for one send-to-many transaction")
+        e.message.contains("101 receivers")
     }
 
     def setupSpec() {
